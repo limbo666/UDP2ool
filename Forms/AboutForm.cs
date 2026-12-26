@@ -16,7 +16,7 @@ public sealed class AboutForm : Form
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
-        ClientSize = new Size(620, 670);
+        ClientSize = new Size(620, 696);
         BackColor = t.WindowBg;
         ForeColor = t.Text;
         Font = new Font("Segoe UI", 9.5f);
@@ -163,6 +163,16 @@ public sealed class AboutForm : Form
             Padding = new Padding(0, 0, 0, 6)
         };
 
+        var lblSoundCred = new Label
+        {
+            Text = "Alert sounds: free notification sounds from Pixabay (pixabay.com)",
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ForeColor = t.MutedText,
+            Font = new Font("Segoe UI", 8.5f),
+            Padding = new Padding(0, 0, 0, 6)
+        };
+
         var linkRow = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -198,6 +208,7 @@ public sealed class AboutForm : Form
         linkRow.Controls.AddRange([lblGit, lnkRepo]);
 
         creditsCard.Controls.Add(linkRow);
+        creditsCard.Controls.Add(lblSoundCred);
         creditsCard.Controls.Add(lblCred);
         creditsCard.Controls.Add(lblCredTitle);
 

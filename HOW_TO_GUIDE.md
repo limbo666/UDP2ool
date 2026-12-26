@@ -136,7 +136,7 @@ Open **Options → RX Match Rules → Add...** to react automatically when a mat
 
 - **Match Modes:** `Contains Text`, `Starts With`, `Ends With`, `Exact Match`, `HEX Contains`, or `Regex`.
 - **Actions (combine any):**
-  - **Play alert sound** — uses the default system sound or a custom `.wav` file.
+  - **Play alert sound** — pick from the Windows default beep, 4 embedded sounds (**Chime**, **Soft Pop**, **Ping**, **Two-Tone Alert**), or a custom `.wav` file (with a **Test** preview button).
   - **Show auto-closing popup toast** — displays a non-intrusive notification in the bottom-right corner that closes automatically (click to dismiss early).
   - **Send auto-reply back to sender** — replies directly to the source IP and port using Text/Esc or HEX.
   - **Row Highlight** — tints matching rows in the log and the Last RX strip.
@@ -180,4 +180,5 @@ Open **Options → General & Theme** to preview and switch live between:
 ---
 
 **Created by Nikos Georgousis · Hand Water Pump**  
+Alert sounds courtesy of [Pixabay](https://pixabay.com/sound-effects/) (free sounds)  
 Repository: [https://github.com/limbo666/UDP2ool](https://github.com/limbo666/UDP2ool)

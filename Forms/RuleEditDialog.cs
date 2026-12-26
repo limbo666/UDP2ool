@@ -13,6 +13,8 @@ public sealed class RuleEditDialog : Form
     private readonly TextBox _txtPattern;
     private readonly CheckBox _chkCase;
     private readonly CheckBox _chkSound;
+    private readonly ComboBox _cmbSound;
+    private readonly Button _btnTestSound;
     private readonly TextBox _txtWav;
     private readonly CheckBox _chkPopup;
     private readonly CheckBox _chkAutoReply;
@@ -33,7 +35,7 @@ public sealed class RuleEditDialog : Form
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
-        ClientSize = new Size(460, 415);
+        ClientSize = new Size(490, 456);
         BackColor = t.WindowBg;
         ForeColor = t.Text;
         Font = new Font("Segoe UI", 9f);
@@ -43,7 +45,7 @@ public sealed class RuleEditDialog : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(14),
             ColumnCount = 2,
-            RowCount = 11,
+            RowCount = 12,
             BackColor = t.WindowBg
         };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118));
@@ -60,11 +62,61 @@ public sealed class RuleEditDialog : Form
         _chkCase = new CheckBox { Text = "Case sensitive", Checked = ResultRule.CaseSensitive, AutoSize = true };
         _chkSound = new CheckBox { Text = "Play alert sound", Checked = ResultRule.PlaySound, AutoSize = true };
 
+        var soundPreviewRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
+        soundPreviewRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        soundPreviewRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 78));
+        _cmbSound = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
+        _cmbSound.Items.Add("Use Global Default Sound");
+        foreach (var opt in AlertService.BuiltInSounds)
+            _cmbSound.Items.Add(opt.DisplayName);
+        _cmbSound.Items.Add("Custom .wav File...");
+
+        _btnTestSound = UiMetrics.CreateButton("Test", ButtonTier.Small, primary: false, minWidth: 72);
+        _btnTestSound.Margin = new Padding(6, 0, 0, 0);
+        soundPreviewRow.Controls.Add(_cmbSound, 0, 0);
+        soundPreviewRow.Controls.Add(_btnTestSound, 1, 0);
+
         var wavPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
         wavPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        wavPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 74));
-        _txtWav = new TextBox { Dock = DockStyle.Fill, Text = ResultRule.CustomWavPath, PlaceholderText = "Default system sound" };
-        var btnBrowse = UiMetrics.CreateButton("Browse...", ButtonTier.Medium, primary: false, minWidth: 86);
+        wavPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 92));
+        _txtWav = new TextBox { Dock = DockStyle.Fill, PlaceholderText = "Select a custom .wav file..." };
+
+        var saved = (ResultRule.CustomWavPath ?? string.Empty).Trim();
+        if (saved.Length == 0)
+        {
+            _cmbSound.SelectedIndex = 0; // Use Global Default
+        }
+        else
+        {
+            var idx = -1;
+            for (var i = 0; i < AlertService.BuiltInSounds.Count; i++)
+            {
+                if (AlertService.BuiltInSounds[i].Key.Equals(saved, StringComparison.OrdinalIgnoreCase))
+                {
+                    idx = i;
+                    break;
+                }
+            }
+            if (idx >= 0) _cmbSound.SelectedIndex = idx + 1;
+            else
+            {
+                _cmbSound.SelectedIndex = AlertService.BuiltInSounds.Count + 1; // Custom
+                _txtWav.Text = saved;
+            }
+        }
+
+        string GetRuleSoundSpec()
+        {
+            var si = _cmbSound.SelectedIndex;
+            if (si == 0) return string.Empty;
+            if (si >= 1 && si <= AlertService.BuiltInSounds.Count)
+                return AlertService.BuiltInSounds[si - 1].Key;
+            return _txtWav.Text.Trim();
+        }
+        var previewAlerts = new AlertService();
+        _btnTestSound.Click += (_, _) => previewAlerts.PlaySound(GetRuleSoundSpec());
+
+        var btnBrowse = UiMetrics.CreateButton("Browse...", ButtonTier.Small, primary: false, minWidth: 86);
         btnBrowse.Margin = new Padding(6, 0, 0, 0);
         btnBrowse.Click += (_, _) =>
         {
@@ -91,7 +143,7 @@ public sealed class RuleEditDialog : Form
         _cmbHighlight.Items.AddRange(["None", "OK / Active", "Warning / Amber", "Error / Brick", "Accent"]);
         _cmbHighlight.SelectedIndex = Math.Max(0, Array.IndexOf(HighlightKeys, ResultRule.HighlightKey));
 
-        foreach (Control c in new Control[] { _txtName, _cmbMode, _txtPattern, _txtWav, _txtReply, _cmbReplyFmt, _cmbHighlight })
+        foreach (Control c in new Control[] { _txtName, _cmbMode, _txtPattern, _cmbSound, _txtWav, _txtReply, _cmbReplyFmt, _cmbHighlight })
             ThemeManager.StyleInput(c);
 
         AddRow(table, 0, "Rule Name:", _txtName);
@@ -100,11 +152,12 @@ public sealed class RuleEditDialog : Form
         AddRow(table, 3, "Pattern:", _txtPattern);
         AddRow(table, 4, "", _chkCase);
         AddRow(table, 5, "", _chkSound);
-        AddRow(table, 6, "Custom .wav:", wavPanel);
-        AddRow(table, 7, "", _chkPopup);
-        AddRow(table, 8, "", _chkAutoReply);
-        AddRow(table, 9, "Auto-Reply:", replyPanel);
-        AddRow(table, 10, "Row Highlight:", _cmbHighlight);
+        AddRow(table, 6, "Alert Sound:", soundPreviewRow);
+        AddRow(table, 7, "Custom .wav:", wavPanel);
+        AddRow(table, 8, "", _chkPopup);
+        AddRow(table, 9, "", _chkAutoReply);
+        AddRow(table, 10, "Auto-Reply:", replyPanel);
+        AddRow(table, 11, "Row Highlight:", _cmbHighlight);
 
         var btnBar = new FlowLayoutPanel
         {
@@ -128,12 +181,16 @@ public sealed class RuleEditDialog : Form
 
         void UpdateEnabled()
         {
-            _txtWav.Enabled = _chkSound.Checked;
-            btnBrowse.Enabled = _chkSound.Checked;
+            var isCustom = _cmbSound.SelectedIndex == AlertService.BuiltInSounds.Count + 1;
+            _cmbSound.Enabled = _chkSound.Checked;
+            _btnTestSound.Enabled = _chkSound.Checked;
+            _txtWav.Enabled = _chkSound.Checked && isCustom;
+            btnBrowse.Enabled = _chkSound.Checked && isCustom;
             _txtReply.Enabled = _chkAutoReply.Checked;
             _cmbReplyFmt.Enabled = _chkAutoReply.Checked;
         }
         _chkSound.CheckedChanged += (_, _) => UpdateEnabled();
+        _cmbSound.SelectedIndexChanged += (_, _) => UpdateEnabled();
         _chkAutoReply.CheckedChanged += (_, _) => UpdateEnabled();
         btnOk.Click += OnSave;
 
@@ -187,7 +244,12 @@ public sealed class RuleEditDialog : Form
         ResultRule.Pattern = _txtPattern.Text;
         ResultRule.CaseSensitive = _chkCase.Checked;
         ResultRule.PlaySound = _chkSound.Checked;
-        ResultRule.CustomWavPath = _txtWav.Text.Trim();
+        var soundIdx = _cmbSound.SelectedIndex;
+        ResultRule.CustomWavPath = soundIdx == 0
+            ? string.Empty
+            : soundIdx <= AlertService.BuiltInSounds.Count
+                ? AlertService.BuiltInSounds[soundIdx - 1].Key
+                : _txtWav.Text.Trim();
         ResultRule.ShowPopup = _chkPopup.Checked;
         ResultRule.AutoReply = _chkAutoReply.Checked;
         ResultRule.AutoReplyPayload = _txtReply.Text;

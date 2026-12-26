@@ -38,7 +38,7 @@
 - **Optional Head & Tail** — Automatically prepend a **Head (prefix)** and/or append a **Tail (suffix)** to sent packets, with a live wire preview and byte count.
 - **Dynamic Quick Buttons** — Create, edit, color-code, and reorder programmable buttons that either follow the active target or override with their own IP and port.
 - **RX Match Rules & Actions** — Match incoming packets by text (`Contains`, `StartsWith`, `EndsWith`, `Exact`), `HEX Contains`, or `Regex`, then automatically:
-  - Play the default alert sound or a custom `.wav`
+  - Play the Windows default beep, one of 4 built-in notification sounds (**Chime**, **Soft Pop**, **Ping**, **Two-Tone Alert** — free sounds from Pixabay), or a custom `.wav` file
   - Show an auto-closing popup toast
   - Send an automatic UDP reply back to the sender
   - Highlight the row in the log
@@ -112,4 +112,5 @@ UDP2ool/
 
 - **Created by:** Nikos Georgousis
 - **Hand Water Pump**
+- **Alert Sounds:** Free notification sounds from [Pixabay](https://pixabay.com/sound-effects/)
 - **Repository:** [https://github.com/limbo666/UDP2ool](https://github.com/limbo666/UDP2ool)

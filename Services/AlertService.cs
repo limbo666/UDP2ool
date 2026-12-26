@@ -1,24 +1,72 @@
+using System.Collections.Concurrent;
 using System.Media;
 using UDP2ool.Forms;
 
 namespace UDP2ool.Services;
 
+public sealed record SoundOption(string Key, string DisplayName, string? ResourceName);
+
 public sealed class AlertService
 {
+    public const string BuiltInPrefix = "builtin:";
+    public const string CustomKey = "custom";
+
+    public static readonly IReadOnlyList<SoundOption> BuiltInSounds =
+    [
+        new("", "System Default Beep", null),
+        new("builtin:chime", "Chime (Pixabay)", "UDP2ool.Assets.Sounds.chime.wav"),
+        new("builtin:soft-pop", "Soft Pop (Pixabay)", "UDP2ool.Assets.Sounds.soft-pop.wav"),
+        new("builtin:ping", "Ping (Pixabay)", "UDP2ool.Assets.Sounds.ping.wav"),
+        new("builtin:two-tone", "Two-Tone Alert (Pixabay)", "UDP2ool.Assets.Sounds.two-tone.wav"),
+    ];
+
+    private static readonly ConcurrentDictionary<string, byte[]> ResourceCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ToastForm> _activeToasts = [];
 
-    public void PlaySound(string? customWavPath)
+    public static bool IsBuiltInKey(string? value)
+        => !string.IsNullOrWhiteSpace(value) && value.StartsWith(BuiltInPrefix, StringComparison.OrdinalIgnoreCase);
+
+    public static byte[]? LoadBuiltInWav(string soundKey)
+    {
+        var opt = BuiltInSounds.FirstOrDefault(s => s.Key.Equals(soundKey, StringComparison.OrdinalIgnoreCase));
+        if (opt?.ResourceName is null) return null;
+
+        return ResourceCache.GetOrAdd(opt.ResourceName, resName =>
+        {
+            using var stream = typeof(AlertService).Assembly.GetManifestResourceStream(resName);
+            if (stream is null) return [];
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            return ms.ToArray();
+        });
+    }
+
+    public void PlaySound(string? soundSpec)
     {
         Task.Run(() =>
         {
             try
             {
-                if (!string.IsNullOrWhiteSpace(customWavPath) && File.Exists(customWavPath))
+                var spec = (soundSpec ?? string.Empty).Trim();
+
+                if (IsBuiltInKey(spec))
                 {
-                    using var player = new SoundPlayer(customWavPath);
-                    player.Play();
+                    var wav = LoadBuiltInWav(spec);
+                    if (wav is { Length: > 0 })
+                    {
+                        using var ms = new MemoryStream(wav, writable: false);
+                        using var player = new SoundPlayer(ms);
+                        player.PlaySync();
+                        return;
+                    }
+                }
+                else if (spec.Length > 0 && File.Exists(spec))
+                {
+                    using var player = new SoundPlayer(spec);
+                    player.PlaySync();
                     return;
                 }
+
                 SystemSounds.Exclamation.Play();
             }
             catch
@@ -37,7 +85,6 @@ public sealed class AlertService
             if (owner.IsDisposed) return;
 
             var workArea = Screen.FromControl(owner).WorkingArea;
-            var index = _activeToasts.Count;
             var toast = new ToastForm(title, message, highlightKey, Math.Clamp(autoCloseSeconds, 1, 60));
 
             toast.FormClosed += (_, _) =>

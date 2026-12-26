@@ -43,6 +43,10 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\logo.png" LogicalName="UDP2ool.Assets.logo.png" />
     <EmbeddedResource Include="Assets\udp2ool.ico" LogicalName="UDP2ool.Assets.udp2ool.ico" />
+    <EmbeddedResource Include="Assets\Sounds\chime.wav" LogicalName="UDP2ool.Assets.Sounds.chime.wav" />
+    <EmbeddedResource Include="Assets\Sounds\soft-pop.wav" LogicalName="UDP2ool.Assets.Sounds.soft-pop.wav" />
+    <EmbeddedResource Include="Assets\Sounds\ping.wav" LogicalName="UDP2ool.Assets.Sounds.ping.wav" />
+    <EmbeddedResource Include="Assets\Sounds\two-tone.wav" LogicalName="UDP2ool.Assets.Sounds.two-tone.wav" />
   </ItemGroup>
 
 </Project>

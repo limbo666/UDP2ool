@@ -266,6 +266,10 @@ public sealed class JsonStorage
     {
         var trimmed = (path ?? string.Empty).Trim();
         if (trimmed.Length == 0 || trimmed.Length > 260) return string.Empty;
+        if (AlertService.IsBuiltInKey(trimmed))
+            return AlertService.BuiltInSounds.Any(s => s.Key.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+                ? trimmed.ToLowerInvariant()
+                : string.Empty;
         if (trimmed.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return string.Empty;
         return trimmed;
     }

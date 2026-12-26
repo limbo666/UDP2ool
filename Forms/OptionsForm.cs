@@ -22,8 +22,11 @@ public sealed class OptionsForm : Form
     private readonly NumericUpDown _numMaxLog;
 
     private readonly CheckBox _chkSoundOnRx;
+    private readonly Panel _soundChoiceWrap;
+    private readonly ComboBox _cmbDefaultSound;
     private readonly Panel _defaultWavWrap;
     private readonly TextBox _txtDefaultWav;
+    private readonly Button _btnBrowseWav;
     private readonly CheckBox _chkPopupOnRx;
     private readonly NumericUpDown _numPopupSec;
     private readonly NumericUpDown _numLastRxHold;
@@ -122,22 +125,72 @@ public sealed class OptionsForm : Form
 
         _chkSoundOnRx = new CheckBox { Text = "Play sound for every incoming packet", Checked = _settings.SoundOnReceive, AutoSize = true };
 
+        var soundChoiceRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+        _cmbDefaultSound = new ComboBox();
+        foreach (var opt in AlertService.BuiltInSounds)
+            _cmbDefaultSound.Items.Add(opt.DisplayName);
+        _cmbDefaultSound.Items.Add("Custom .wav File...");
+        _soundChoiceWrap = UiMetrics.WrapFlatCombo(_cmbDefaultSound);
+        _soundChoiceWrap.Width = 240;
+
+        var btnTestSound = MakeBtn("Test", 76);
+        btnTestSound.Margin = new Padding(8, 0, 0, 0);
+        soundChoiceRow.Controls.AddRange([_soundChoiceWrap, btnTestSound]);
+
         var wavRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-        _txtDefaultWav = new TextBox { PlaceholderText = "Default system sound" };
-        _defaultWavWrap = ThemeManager.WrapFlatInput(_txtDefaultWav, 30);
+        _txtDefaultWav = new TextBox { PlaceholderText = "Select a custom .wav file..." };
+        _defaultWavWrap = UiMetrics.WrapFlatTextBox(_txtDefaultWav);
         _defaultWavWrap.Width = 280;
-        _txtDefaultWav.Text = _settings.DefaultSoundPath;
-        var btnBrowseWav = MakeBtn("Browse...", 90);
-        btnBrowseWav.Margin = new Padding(8, 0, 0, 0);
-        var btnTestSound = MakeBtn("Test", 70);
-        btnTestSound.Margin = new Padding(6, 0, 0, 0);
-        btnBrowseWav.Click += (_, _) =>
+        _btnBrowseWav = MakeBtn("Browse...", 96);
+        _btnBrowseWav.Margin = new Padding(8, 0, 0, 0);
+        _btnBrowseWav.Click += (_, _) =>
         {
             using var ofd = new OpenFileDialog { Filter = "WAV Audio (*.wav)|*.wav", Title = "Select Default Alert Sound" };
             if (ofd.ShowDialog(this) == DialogResult.OK) _txtDefaultWav.Text = ofd.FileName;
         };
-        btnTestSound.Click += (_, _) => _alertService.PlaySound(_txtDefaultWav.Text.Trim());
-        wavRow.Controls.AddRange([_defaultWavWrap, btnBrowseWav, btnTestSound]);
+        wavRow.Controls.AddRange([_defaultWavWrap, _btnBrowseWav]);
+
+        // Set initial dropdown selection from saved DefaultSoundPath
+        var savedSound = (_settings.DefaultSoundPath ?? string.Empty).Trim();
+        var matchIdx = -1;
+        for (var i = 0; i < AlertService.BuiltInSounds.Count; i++)
+        {
+            if (AlertService.BuiltInSounds[i].Key.Equals(savedSound, StringComparison.OrdinalIgnoreCase))
+            {
+                matchIdx = i;
+                break;
+            }
+        }
+        if (matchIdx >= 0)
+        {
+            _cmbDefaultSound.SelectedIndex = matchIdx;
+            _txtDefaultWav.Text = string.Empty;
+        }
+        else
+        {
+            _cmbDefaultSound.SelectedIndex = AlertService.BuiltInSounds.Count; // Custom .wav File...
+            _txtDefaultWav.Text = savedSound;
+        }
+
+        string GetSelectedDefaultSoundSpec()
+        {
+            var idx = _cmbDefaultSound.SelectedIndex;
+            if (idx >= 0 && idx < AlertService.BuiltInSounds.Count)
+                return AlertService.BuiltInSounds[idx].Key;
+            return _txtDefaultWav.Text.Trim();
+        }
+
+        void UpdateCustomWavEnabled()
+        {
+            var isCustom = _cmbDefaultSound.SelectedIndex == AlertService.BuiltInSounds.Count;
+            _defaultWavWrap.Enabled = isCustom;
+            _btnBrowseWav.Enabled = isCustom;
+            _defaultWavWrap.BackColor = isCustom ? ThemeManager.Tokens.InputBg : ThemeManager.Tokens.WindowBg;
+            _txtDefaultWav.BackColor = _defaultWavWrap.BackColor;
+        }
+        _cmbDefaultSound.SelectedIndexChanged += (_, _) => UpdateCustomWavEnabled();
+        btnTestSound.Click += (_, _) => _alertService.PlaySound(GetSelectedDefaultSoundSpec());
+        UpdateCustomWavEnabled();
 
         _chkPopupOnRx = new CheckBox { Text = "Show popup toast for every incoming packet", Checked = _settings.PopupOnReceive, AutoSize = true };
 
@@ -150,14 +203,15 @@ public sealed class OptionsForm : Form
         _numLastRxHold = new NumericUpDown { Width = 78, Height = 30, Minimum = 1, Maximum = 60, Value = Math.Clamp(_settings.LastRxHoldSeconds, 1, 60), Margin = new Padding(0, 2, 0, 0) };
 
         AddFormRow(alertTable, 0, "", _chkSoundOnRx);
-        AddFormRow(alertTable, 1, "Default Alert .wav:", wavRow);
-        AddFormRow(alertTable, 2, "", _chkPopupOnRx);
-        AddFormRow(alertTable, 3, "Auto-Close (seconds):", popupRow);
-        AddFormRow(alertTable, 4, "Last RX Strip Hold (sec):", _numLastRxHold);
+        AddFormRow(alertTable, 1, "Alert Sound:", soundChoiceRow);
+        AddFormRow(alertTable, 2, "Custom .wav File:", wavRow);
+        AddFormRow(alertTable, 3, "", _chkPopupOnRx);
+        AddFormRow(alertTable, 4, "Auto-Close (seconds):", popupRow);
+        AddFormRow(alertTable, 5, "Last RX Strip Hold (sec):", _numLastRxHold);
 
         var lblAlertNote = new Label
         {
-            Text = "Tip: Leave the global toggles off if you only want sound or popups when a specific RX Match Rule triggers.",
+            Text = "Tip: Leave the global toggles off to alert only on RX Match Rules. Built-in sounds use free sounds from Pixabay.",
             Dock = DockStyle.Bottom,
             AutoSize = true
         };
@@ -406,8 +460,9 @@ public sealed class OptionsForm : Form
         UiMetrics.SetTip(tip, _numMaxLog, "Maximum number of packets kept in memory in the RX / TX log (50–5000).");
         UiMetrics.SetTip(tip, _chkRememberWindows, "Save and restore window positions and sizes between sessions.");
         UiMetrics.SetTip(tip, _chkAutoStart, "Automatically start listening on the active profile's RX port when UDP 2ool launches.");
-        UiMetrics.SetTip(tip, _chkSoundOnRx, "Play the default alert sound for every incoming packet.");
-        UiMetrics.SetTip(tip, _defaultWavWrap, "Optional custom .wav file for alerts (leave blank to use the default Windows sound).");
+        UiMetrics.SetTip(tip, _chkSoundOnRx, "Play the selected alert sound for every incoming packet.");
+        UiMetrics.SetTip(tip, _soundChoiceWrap, "Choose from embedded notification sounds (courtesy of Pixabay), Windows default beep, or a custom .wav file.");
+        UiMetrics.SetTip(tip, _defaultWavWrap, "Path to a custom .wav file (used when 'Custom .wav File...' is selected).");
         UiMetrics.SetTip(tip, _chkPopupOnRx, "Show an auto-closing popup toast for every incoming packet.");
         UiMetrics.SetTip(tip, _numPopupSec, "Seconds before popup toast notifications close automatically (1–60).");
         UiMetrics.SetTip(tip, _numLastRxHold, "Seconds to highlight the latest received packet in the main window strip when the RX Log is hidden (1–60).");
@@ -428,7 +483,9 @@ public sealed class OptionsForm : Form
             _settings.AutoStartListening = _chkAutoStart.Checked;
             _settings.MaxLogEntries = (int)_numMaxLog.Value;
             _settings.SoundOnReceive = _chkSoundOnRx.Checked;
-            _settings.DefaultSoundPath = _txtDefaultWav.Text.Trim();
+            _settings.DefaultSoundPath = _cmbDefaultSound.SelectedIndex >= 0 && _cmbDefaultSound.SelectedIndex < AlertService.BuiltInSounds.Count
+                ? AlertService.BuiltInSounds[_cmbDefaultSound.SelectedIndex].Key
+                : _txtDefaultWav.Text.Trim();
             _settings.PopupOnReceive = _chkPopupOnRx.Checked;
             _settings.PopupAutoCloseSeconds = (int)_numPopupSec.Value;
             _settings.LastRxHoldSeconds = (int)_numLastRxHold.Value;
@@ -545,7 +602,13 @@ public sealed class OptionsForm : Form
             StyleRecursive(page, t);
         }
 
-        ThemeManager.RefreshFlatInput(_defaultWavWrap);
+        UiMetrics.RefreshFlatWrapper(_soundChoiceWrap);
+        UiMetrics.RefreshFlatWrapper(_defaultWavWrap);
+        if (_cmbDefaultSound.SelectedIndex != AlertService.BuiltInSounds.Count)
+        {
+            _defaultWavWrap.BackColor = t.WindowBg;
+            _txtDefaultWav.BackColor = t.WindowBg;
+        }
 
         _footer.BackColor = t.PanelBg;
         ThemeManager.StyleSecondaryButton(_btnAbout);
