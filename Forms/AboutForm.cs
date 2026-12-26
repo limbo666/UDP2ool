@@ -16,7 +16,7 @@ public sealed class AboutForm : Form
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
-        ClientSize = new Size(580, 560);
+        ClientSize = new Size(620, 670);
         BackColor = t.WindowBg;
         ForeColor = t.Text;
         Font = new Font("Segoe UI", 9.5f);
@@ -60,7 +60,7 @@ public sealed class AboutForm : Form
         var lblTag = new Label
         {
             Text = AppInfo.Tagline,
-            Size = new Size(396, 44),
+            Size = new Size(432, 46),
             Font = new Font("Segoe UI", 9.25f),
             ForeColor = Color.FromArgb(230, 0xFA, 0xF7, 0xBB),
             Location = new Point(157, 94)
@@ -80,18 +80,21 @@ public sealed class AboutForm : Form
         {
             Text = AppInfo.Description,
             Dock = DockStyle.Top,
-            Height = 76,
+            AutoSize = true,
+            MaximumSize = new Size(564, 0),
             ForeColor = t.Text,
-            Font = new Font("Segoe UI", 9.5f)
+            Font = new Font("Segoe UI", 9.5f),
+            Padding = new Padding(0, 0, 0, 14)
         };
 
-        // Friendly highlights card
+        // Friendly highlights card (AutoSize so zero text ever clips!)
         var highlightsCard = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 128,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = t.PanelBg,
-            Padding = new Padding(16, 12, 16, 12)
+            Padding = new Padding(16, 12, 16, 14)
         };
         highlightsCard.Paint += (_, e) =>
         {
@@ -103,32 +106,36 @@ public sealed class AboutForm : Form
         {
             Text = "What makes it handy",
             Dock = DockStyle.Top,
-            Height = 22,
-            Font = new Font("Segoe UI", 9.25f, FontStyle.Bold),
-            ForeColor = t.Text
+            AutoSize = true,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            ForeColor = t.Text,
+            Padding = new Padding(0, 0, 0, 6)
         };
 
         var lblHigh = new Label
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            MaximumSize = new Size(530, 0),
             ForeColor = t.MutedText,
             Font = new Font("Segoe UI", 9f),
             Text =
                 "• Send messages to a single device or broadcast to the whole network\n" +
                 "• Save one-click buttons and separate setups for each device you work with\n" +
                 "• Watch replies live with timestamps, sounds, popups, and automatic replies\n" +
-                "• Keep the log docked beside the controls or floating & snapped to the edge"
+                "• Keep the log docked beside the controls or floating and snapped to the edge"
         };
         highlightsCard.Controls.Add(lblHigh);
         highlightsCard.Controls.Add(lblHighTitle);
 
-        // Credits & Links card
+        // Credits & Links card (AutoSize + escaped && so link is 100% visible!)
         var creditsCard = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 104,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = t.PanelBg,
-            Padding = new Padding(16, 12, 16, 12)
+            Padding = new Padding(16, 12, 16, 14)
         };
         creditsCard.Paint += (_, e) =>
         {
@@ -138,33 +145,36 @@ public sealed class AboutForm : Form
 
         var lblCredTitle = new Label
         {
-            Text = "Credits & Project",
+            Text = "Credits && Project",
             Dock = DockStyle.Top,
-            Height = 22,
-            Font = new Font("Segoe UI", 9.25f, FontStyle.Bold),
-            ForeColor = t.Text
+            AutoSize = true,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            ForeColor = t.Text,
+            Padding = new Padding(0, 0, 0, 6)
         };
 
         var lblCred = new Label
         {
             Text = $"Created by {AppInfo.Author}  ·  {AppInfo.Organization}",
             Dock = DockStyle.Top,
-            Height = 24,
+            AutoSize = true,
             ForeColor = t.Text,
-            Font = new Font("Segoe UI", 9.25f)
+            Font = new Font("Segoe UI", 9.25f),
+            Padding = new Padding(0, 0, 0, 6)
         };
 
         var linkRow = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 28,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = false,
             Margin = new Padding(0),
-            Padding = new Padding(0, 2, 0, 0)
+            Padding = new Padding(0)
         };
         var lblGit = new Label
         {
-            Text = "Source & updates: ",
+            Text = "Source && updates: ",
             AutoSize = true,
             ForeColor = t.MutedText,
             Font = new Font("Segoe UI", 9f),
@@ -205,7 +215,6 @@ public sealed class AboutForm : Form
         body.Controls.Add(creditsCard);
         body.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 12 });
         body.Controls.Add(highlightsCard);
-        body.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 10 });
         body.Controls.Add(lblDesc);
 
         // ---- Footer ----

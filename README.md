@@ -15,6 +15,16 @@
 
 **UDP 2ool** helps you talk to network devices, microcontrollers, media gear, and custom software that communicate over UDP. Send test messages, attach optional prefix/suffix bytes, trigger one-click programmable buttons, watch incoming replies in real time, and react automatically with sounds, popups, highlights, or auto-replies — all saved in clean, portable JSON files right beside the executable.
 
+## Screenshots
+
+| Main Control Window (Light) | Incoming Messages Log (`RX` / `TX`) |
+| :---: | :---: |
+| <img src="Assets/screenshots/main-light.png" alt="UDP 2ool Main Window (Light Theme)" width="360" /> | <img src="Assets/screenshots/rx-log-light.png" alt="UDP 2ool Incoming Messages Log" width="460" /> |
+
+| Dark Mode & Last RX Preview Strip | About UDP 2ool |
+| :---: | :---: |
+| <img src="Assets/screenshots/main-dark-last-rx.png" alt="UDP 2ool Dark Mode with Last RX Strip" width="360" /> | <img src="Assets/screenshots/about.png" alt="About UDP 2ool" width="360" /> |
+
 ## Key Features
 
 - **Target Any Device or Broadcast** — Send to a **Specific IP**, **Global Broadcast** (`255.255.255.255`), or **Subnet Broadcast** (auto-detected per active IPv4 network adapter).

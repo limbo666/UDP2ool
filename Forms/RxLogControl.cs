@@ -162,7 +162,7 @@ public sealed class RxLogControl : UserControl
         {
             Name = "colRule",
             HeaderText = "Rule",
-            Width = 110,
+            Width = 142,
             SortMode = DataGridViewColumnSortMode.NotSortable
         });
 

@@ -19,6 +19,8 @@ To test that everything works right away:
    - **`RX`** — the same packet received back by the listener
 4. Watch the status pill dot flash brighter on receive, and check the **`TX | RX`** counter in the bottom bar. *(Click the counter anytime to reset it to `0`.)*
 
+![UDP 2ool Main Control Window](Assets/screenshots/main-light.png)
+
 ---
 
 ## 2. Choosing Your Target IP & Broadcast Mode
@@ -107,6 +109,10 @@ Use **Quick Buttons** to store frequently sent commands:
 When the log is hidden, a compact strip appears at the bottom of the main window:
 - Whenever a packet arrives, it highlights with the matched rule's color, displays the sender, timestamp, and payload, and holds for **`Last RX Strip Hold (sec)`** (configurable in **Options → Alerts & Sound**).
 - Hover over it to see both Text and HEX details; click it to reopen the full log.
+
+![UDP 2ool Incoming Messages Log](Assets/screenshots/rx-log-light.png)
+
+![UDP 2ool Dark Mode with Last RX Strip](Assets/screenshots/main-dark-last-rx.png)
 
 ---
 
