@@ -181,6 +181,7 @@ public sealed class JsonStorage
         if (!Enum.IsDefined(s.RxViewMode)) s.RxViewMode = RxViewMode.TextAndHex;
         s.MainWindow ??= new WindowPlacement();
         s.RxWindow ??= new WindowPlacement();
+        s.ButtonsWindow ??= new WindowPlacement();
         return s;
     }
 

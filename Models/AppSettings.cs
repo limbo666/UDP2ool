@@ -58,4 +58,5 @@ public sealed class AppSettings
     public bool AutoStartListening { get; set; } = true;
     public WindowPlacement MainWindow { get; set; } = new();
     public WindowPlacement RxWindow { get; set; } = new();
+    public WindowPlacement ButtonsWindow { get; set; } = new();
 }

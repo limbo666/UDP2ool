@@ -21,9 +21,13 @@
 | :---: | :---: |
 | <img src="Assets/screenshots/main-light.png" alt="UDP 2ool Main Window (Light Theme)" width="360" /> | <img src="Assets/screenshots/rx-log-light.png" alt="UDP 2ool Incoming Messages Log" width="460" /> |
 
-| Dark Mode & Last RX Preview Strip | About UDP 2ool |
+| Dark Mode & Last RX Preview Strip | Compact Buttons Mode (`--buttons`) |
 | :---: | :---: |
-| <img src="Assets/screenshots/main-dark-last-rx.png" alt="UDP 2ool Dark Mode with Last RX Strip" width="360" /> | <img src="Assets/screenshots/about.png" alt="About UDP 2ool" width="360" /> |
+| <img src="Assets/screenshots/main-dark-last-rx.png" alt="UDP 2ool Dark Mode with Last RX Strip" width="360" /> | <img src="Assets/screenshots/buttons-mode.png" alt="UDP 2ool Compact Buttons Mode" width="320" /> |
+
+| About UDP 2ool |
+| :---: |
+| <img src="Assets/screenshots/about.png" alt="About UDP 2ool" width="380" /> |
 
 ## Key Features
 
@@ -43,6 +47,7 @@
   - **Show Sent (TX)** toggle to focus strictly on received packets
   - Toggleable millisecond timestamps, `Text + HEX` / `Text Only` / `HEX Only` view, live filter, and right-click copy
 - **Last RX Preview Strip** — When the log is hidden, a compact strip at the bottom of the main window flashes and holds the latest received packet for a configurable duration (`Last RX Strip Hold`).
+- **Compact Buttons Mode (`--buttons`)** — Switch between the full control window and a tiny remote-control pad showing only your programmable buttons + a short live receiver line below them (still fully editable and sharing the exact same profile JSON!). Launch directly into it with `UDP2ool.exe --buttons` (optionally `--profile "Device Name"`).
 - **5 Custom Color Themes (Light / Dark / Follow Windows)** — `Combined Signature`, `Navy & Ochre`, `Moss & Brick`, `Sage & Stone`, and `Olive & Taupe`, with live preview inside Options.
 - **Portable Sanitized JSON** — Stores `settings.json` and `profiles\*.json` right beside `UDP2ool.exe` with schema validation, safe filenames, port/bounds clamping, atomic writes, and `.bak` recovery on corrupt files.
 
@@ -52,6 +57,21 @@
 1. Download or build `UDP2ool.exe`.
 2. Place it in any writable folder you prefer.
 3. Double-click **`UDP2ool.exe`** — no installation required. On first launch it creates `settings.json` and `profiles\default-device.json` right beside it.
+
+### Launch Directly in Buttons Mode (Command-Line Arguments)
+Create a desktop shortcut or run from a terminal:
+
+```powershell
+# Start directly in compact Buttons Mode (uses last active profile)
+UDP2ool.exe --buttons
+
+# Short / Windows-style switches also work:
+UDP2ool.exe -b
+UDP2ool.exe /buttons
+
+# Start straight in Buttons Mode with a specific saved profile
+UDP2ool.exe --buttons --profile "Lab Relay Controller"
+```
 
 ### Build From Source
 Requires the **.NET 11 Windows Desktop SDK** (or compatible SDK with WinForms targeting).

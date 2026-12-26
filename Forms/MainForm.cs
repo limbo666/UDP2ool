@@ -8,6 +8,7 @@ public sealed class MainForm : Form
     private const int CompactWidth = 640;
     private const int DockedLogWidth = 720;
     private const int DefaultHeight = 890;
+    private const int ButtonsModeWidth = 440;
 
     private readonly JsonStorage _storage;
     private readonly AppSettings _settings;
@@ -24,8 +25,12 @@ public sealed class MainForm : Form
     private readonly Panel _dockedHost;
     private readonly Panel _headerBar;
     private readonly Panel _hbBadge;
+    private readonly Label _lblButtonsProfile;
+    private readonly Button _btnButtonsMode;
     private readonly Button _btnToggleLog;
     private readonly Button _btnOptions;
+    private bool _buttonsMode;
+    private Rectangle _savedMainBounds = Rectangle.Empty;
 
     private readonly Panel _bodyScroll;
     private readonly TableLayoutPanel _bodyStack;
@@ -108,12 +113,13 @@ public sealed class MainForm : Form
     private bool _suppressEvents;
     private bool _isReady;
 
-    public MainForm(JsonStorage storage, AppSettings settings)
+    public MainForm(JsonStorage storage, AppSettings settings, bool startInButtonsMode = false, string? profileOverride = null)
     {
         _storage = storage;
         _settings = settings;
         _profiles = _storage.LoadAllProfiles();
-        _activeProfile = _profiles.FirstOrDefault(p => p.Id == _settings.LastProfileId) ?? _profiles[0];
+        _activeProfile = ResolveInitialProfile(profileOverride);
+        _buttonsMode = startInButtonsMode;
         _udp = new UdpEngine();
         _alerts = new AlertService();
 
@@ -159,14 +165,33 @@ public sealed class MainForm : Form
         headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
+        var headerLeft = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Margin = new Padding(0),
+            Anchor = AnchorStyles.Left
+        };
+
         _hbBadge = new Panel
         {
             Width = 152,
             Height = UiMetrics.BtnMdHeight,
-            Margin = new Padding(0),
-            Anchor = AnchorStyles.Left
+            Margin = new Padding(0)
         };
         _hbBadge.Paint += PaintStatusPill;
+
+        _lblButtonsProfile = new Label
+        {
+            AutoSize = true,
+            MaximumSize = new Size(170, 0),
+            AutoEllipsis = true,
+            Visible = false,
+            Font = new Font("Segoe UI", 8.75f),
+            Margin = new Padding(10, 8, 0, 0)
+        };
+        headerLeft.Controls.AddRange([_hbBadge, _lblButtonsProfile]);
 
         var headerRight = new FlowLayoutPanel
         {
@@ -176,13 +201,23 @@ public sealed class MainForm : Form
             Margin = new Padding(0),
             Anchor = AnchorStyles.Right
         };
+        _btnButtonsMode = new Button
+        {
+            Text = "⊞",
+            AutoSize = false,
+            Size = new Size(40, UiMetrics.BtnMdHeight),
+            Font = new Font("Segoe UI Symbol", 11f),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(0, 0, 8, 0),
+            Cursor = Cursors.Hand
+        };
         _btnToggleLog = UiMetrics.CreateButton("Show Log", ButtonTier.Medium, primary: false);
         _btnOptions = UiMetrics.CreateButton("Options", ButtonTier.Medium, primary: true);
         _btnToggleLog.Margin = new Padding(0, 0, 8, 0);
         _btnOptions.Margin = new Padding(0);
-        headerRight.Controls.AddRange([_btnToggleLog, _btnOptions]);
+        headerRight.Controls.AddRange([_btnButtonsMode, _btnToggleLog, _btnOptions]);
 
-        headerLayout.Controls.Add(_hbBadge, 0, 0);
+        headerLayout.Controls.Add(headerLeft, 0, 0);
         headerLayout.Controls.Add(headerRight, 1, 0);
         _headerBar.Controls.Add(headerLayout);
 
@@ -562,6 +597,7 @@ public sealed class MainForm : Form
         {
             c.Click += (_, _) =>
             {
+                if (_buttonsMode) return; // In Buttons Mode keep receiver line calm; use Full button to switch
                 if (!_settings.RxLogVisible)
                 {
                     _settings.RxLogVisible = true;
@@ -645,39 +681,57 @@ public sealed class MainForm : Form
         LoadProfileIntoUi();
         ApplyTheme();
         UpdateListenUi();
-        ApplyLogVisibilityAndDock(initialLoad: true);
-
         // Set calm, balanced initial window size before Shown!
-        var screenW = Screen.PrimaryScreen?.WorkingArea.Width ?? 1600;
-        var initialW = (_settings.RxLogVisible && !_settings.DetachRxWindow)
-            ? Math.Min(screenW - 40, CompactWidth + DockedLogWidth)
-            : CompactWidth;
-        var screenH = Screen.PrimaryScreen?.WorkingArea.Height ?? 900;
-        var initialH = _settings.RememberWindowPositions && _settings.MainWindow.Height >= 760
-            ? Math.Min(screenH - 40, _settings.MainWindow.Height)
-            : Math.Min(screenH - 40, DefaultHeight);
-        Size = new Size(initialW, initialH);
+        if (_buttonsMode)
+        {
+            ApplyButtonsModeLayout(initialLoad: true);
+        }
+        else
+        {
+            ApplyLogVisibilityAndDock(initialLoad: true);
+            var screenW = Screen.PrimaryScreen?.WorkingArea.Width ?? 1600;
+            var initialW = (_settings.RxLogVisible && !_settings.DetachRxWindow)
+                ? Math.Min(screenW - 40, CompactWidth + DockedLogWidth)
+                : CompactWidth;
+            var screenH = Screen.PrimaryScreen?.WorkingArea.Height ?? 900;
+            var initialH = _settings.RememberWindowPositions && _settings.MainWindow.Height >= 760
+                ? Math.Min(screenH - 40, _settings.MainWindow.Height)
+                : Math.Min(screenH - 40, DefaultHeight);
+            Size = new Size(initialW, initialH);
+        }
 
         Shown += (_, _) =>
         {
             _isReady = true;
             ThemeManager.ApplyWindowChrome(this);
 
-            if (_settings.RememberWindowPositions && _settings.MainWindow.X >= 0 && _settings.MainWindow.Y >= 0 &&
-                Screen.AllScreens.Any(s => s.WorkingArea.Contains(_settings.MainWindow.X + 40, _settings.MainWindow.Y + 20)))
+            if (_buttonsMode)
             {
-                Location = new Point(_settings.MainWindow.X, _settings.MainWindow.Y);
-            }
-
-            if (_settings.RxLogVisible && _settings.DetachRxWindow)
-            {
-                if (_settings.RxWindow.X < 0 || _settings.RxWindow.Y < 0)
+                var bw = _settings.ButtonsWindow;
+                if (_settings.RememberWindowPositions && bw.X >= 0 && bw.Y >= 0 &&
+                    Screen.AllScreens.Any(s => s.WorkingArea.Contains(bw.X + 40, bw.Y + 20)))
                 {
-                    _rxLogForm.Height = Height;
-                    _rxLogForm.Location = new Point(Right, Top);
+                    Location = new Point(bw.X, bw.Y);
                 }
-                _rxLogForm.Show(this);
-                ThemeManager.ApplyWindowChrome(_rxLogForm);
+            }
+            else
+            {
+                if (_settings.RememberWindowPositions && _settings.MainWindow.X >= 0 && _settings.MainWindow.Y >= 0 &&
+                    Screen.AllScreens.Any(s => s.WorkingArea.Contains(_settings.MainWindow.X + 40, _settings.MainWindow.Y + 20)))
+                {
+                    Location = new Point(_settings.MainWindow.X, _settings.MainWindow.Y);
+                }
+
+                if (_settings.RxLogVisible && _settings.DetachRxWindow)
+                {
+                    if (_settings.RxWindow.X < 0 || _settings.RxWindow.Y < 0)
+                    {
+                        _rxLogForm.Height = Height;
+                        _rxLogForm.Location = new Point(Right, Top);
+                    }
+                    _rxLogForm.Show(this);
+                    ThemeManager.ApplyWindowChrome(_rxLogForm);
+                }
             }
 
             if (_settings.AutoStartListening)
@@ -687,6 +741,18 @@ public sealed class MainForm : Form
             }
             UpdateListenUi();
         };
+    }
+
+    private DeviceProfile ResolveInitialProfile(string? profileOverride)
+    {
+        if (!string.IsNullOrWhiteSpace(profileOverride))
+        {
+            var match = _profiles.FirstOrDefault(p =>
+                p.Id.Equals(profileOverride, StringComparison.OrdinalIgnoreCase) ||
+                p.Name.Equals(profileOverride, StringComparison.OrdinalIgnoreCase));
+            if (match is not null) return match;
+        }
+        return _profiles.FirstOrDefault(p => p.Id == _settings.LastProfileId) ?? _profiles[0];
     }
 
     protected override void WndProc(ref Message m)
@@ -734,6 +800,7 @@ public sealed class MainForm : Form
     private void RegisterToolTips()
     {
         UiMetrics.SetTip(_toolTip, _hbBadge, "Receiver heartbeat indicator.\nPulses while listening for incoming UDP packets and flashes brighter on each received packet.");
+        UiMetrics.SetTip(_toolTip, _btnButtonsMode, "Switch to compact Buttons Mode (quick buttons + short receiver line only).\nTip: launch directly with: UDP2ool.exe --buttons");
         UiMetrics.SetTip(_toolTip, _btnToggleLog, "Show or hide the incoming/outgoing packet log.\nRemembers whether the log is docked or detached.\nWhen hidden, the Last RX strip appears at the bottom.");
         UiMetrics.SetTip(_toolTip, _btnOptions, "Open Options & Settings.\nConfigure themes, sound/popup alerts, quick buttons, RX match rules, profiles, and sanitized JSON.");
 
@@ -778,6 +845,8 @@ public sealed class MainForm : Form
         _udp.PacketReceived += OnUdpPacketReceived;
         _udp.ListenerError += (_, msg) => SafeUi(() => SetStatus(msg));
         _udp.StateChanged += (_, _) => SafeUi(UpdateListenUi);
+
+        _btnButtonsMode.Click += (_, _) => ToggleButtonsMode();
 
         _btnToggleLog.Click += (_, _) =>
         {
@@ -1357,6 +1426,7 @@ public sealed class MainForm : Form
                     if (idx >= 0) _activeProfile.Buttons[idx] = dlg.ResultButton;
                     SaveCurrentProfile(showFeedback: false);
                     RebuildMacroButtons();
+                    if (_buttonsMode) FitButtonsModeHeight();
                 }
             });
             ctx.Items.Add("Delete Button", null, (_, _) =>
@@ -1364,6 +1434,7 @@ public sealed class MainForm : Form
                 _activeProfile.Buttons.Remove(captured);
                 SaveCurrentProfile(showFeedback: false);
                 RebuildMacroButtons();
+                if (_buttonsMode) FitButtonsModeHeight();
             });
 
             async void Trigger(object? s, EventArgs e) => await SendMacroAsync(captured);
@@ -1405,10 +1476,123 @@ public sealed class MainForm : Form
                 _activeProfile.Buttons.Add(dlg.ResultButton);
                 SaveCurrentProfile(showFeedback: false);
                 RebuildMacroButtons();
+                if (_buttonsMode) FitButtonsModeHeight();
             }
         };
         _macroGrid.Controls.Add(addBtn, addCol, addRow);
         _macroGrid.ResumeLayout();
+    }
+
+    private void ToggleButtonsMode()
+    {
+        if (!_buttonsMode && WindowState == FormWindowState.Normal)
+            _savedMainBounds = Bounds;
+        else if (_buttonsMode && WindowState == FormWindowState.Normal)
+            _settings.ButtonsWindow = new WindowPlacement { X = Left, Y = Top, Width = Width, Height = Height };
+
+        _buttonsMode = !_buttonsMode;
+        ApplyButtonsModeLayout(initialLoad: false);
+    }
+
+    private void ApplyButtonsModeLayout(bool initialLoad)
+    {
+        _headerBar.SuspendLayout();
+        _bodyStack.SuspendLayout();
+
+        if (_buttonsMode)
+        {
+            _dockedHost.Visible = false;
+            _rxLogForm.Hide();
+            _profileRow.Visible = false;
+            _netCard.Visible = false;
+            _sendCard.Visible = false;
+            _statusStrip.Visible = false;
+            _btnToggleLog.Visible = false;
+            _btnOptions.Visible = false;
+
+            _lblButtonsProfile.Text = _activeProfile.Name;
+            _lblButtonsProfile.Visible = true;
+            _btnButtonsMode.Text = "Full";
+            _btnButtonsMode.Font = new Font("Segoe UI", 8.75f, FontStyle.Bold);
+            _btnButtonsMode.Size = new Size(64, UiMetrics.BtnSmHeight);
+            _btnButtonsMode.Margin = new Padding(0);
+            UiMetrics.SetTip(_toolTip, _btnButtonsMode, "Switch back to the full UDP 2ool main window.");
+
+            _leftPane.Dock = DockStyle.Fill;
+            _headerBar.Height = 54;
+            _headerBar.Padding = new Padding(12, 10, 12, 10);
+            _bodyScroll.Padding = new Padding(12, 10, 12, 10);
+            _lastRxStrip.Visible = true;
+            ResetLastRxStripTextIfIdle();
+
+            _headerBar.ResumeLayout(true);
+            _bodyStack.ResumeLayout(true);
+
+            Text = $"{AppInfo.ProductName} — {_activeProfile.Name}";
+            MinimumSize = new Size(340, 220);
+            FitButtonsModeHeight();
+            if (_settings.RememberWindowPositions && !initialLoad && _settings.ButtonsWindow.X >= 0 && _settings.ButtonsWindow.Y >= 0)
+            {
+                Location = new Point(_settings.ButtonsWindow.X, _settings.ButtonsWindow.Y);
+            }
+        }
+        else
+        {
+            _profileRow.Visible = true;
+            _netCard.Visible = true;
+            _sendCard.Visible = true;
+            _statusStrip.Visible = true;
+            _btnToggleLog.Visible = true;
+            _btnOptions.Visible = true;
+
+            _lblButtonsProfile.Visible = false;
+            _btnButtonsMode.Text = "⊞";
+            _btnButtonsMode.Font = new Font("Segoe UI Symbol", 11f);
+            _btnButtonsMode.Size = new Size(40, UiMetrics.BtnMdHeight);
+            _btnButtonsMode.Margin = new Padding(0, 0, 8, 0);
+            UiMetrics.SetTip(_toolTip, _btnButtonsMode, "Switch to compact Buttons Mode (quick buttons + short receiver line only).\nTip: launch directly with: UDP2ool.exe --buttons");
+
+            _leftPane.Dock = DockStyle.Left;
+            _leftPane.Width = CompactWidth - 16;
+            _headerBar.Height = UiMetrics.HeaderHeight;
+            _headerBar.Padding = new Padding(18, 14, 18, 14);
+            _bodyScroll.Padding = new Padding(18, 12, 18, 8);
+            ResetLastRxStripTextIfIdle();
+
+            _headerBar.ResumeLayout(true);
+            _bodyStack.ResumeLayout(true);
+
+            Text = AppInfo.ProductName;
+            ApplyLogVisibilityAndDock(initialLoad: false);
+            if (_savedMainBounds.Width >= CompactWidth && _savedMainBounds.Height >= 560)
+                Bounds = _savedMainBounds;
+            else
+                Size = new Size(_settings.RxLogVisible && !_settings.DetachRxWindow ? CompactWidth + DockedLogWidth : CompactWidth, DefaultHeight);
+        }
+
+        UpdateListenUi();
+    }
+
+    private void FitButtonsModeHeight()
+    {
+        _bodyStack.PerformLayout();
+        var chromeH = Height - ClientSize.Height;
+        var rows = Math.Max(1, (int)Math.Ceiling((_activeProfile.Buttons.Count + 1) / 2.0));
+        var macroH = 56 + rows * (UiMetrics.MacroTileHeight + 8) + 12;
+        var desiredH = _headerBar.Height + macroH + _bodyScroll.Padding.Vertical + _lastRxStrip.Height + chromeH + 8;
+        var maxH = Screen.FromControl(this).WorkingArea.Height - 40;
+        var targetW = _settings.ButtonsWindow.Width >= 340 ? _settings.ButtonsWindow.Width : ButtonsModeWidth;
+        Size = new Size(targetW, Math.Clamp(desiredH, 230, maxH));
+    }
+
+    private void ResetLastRxStripTextIfIdle()
+    {
+        if (!_lastRxActive)
+        {
+            _lblLastRxMeta.Text = _buttonsMode
+                ? "RX — waiting for message..."
+                : "Log hidden — no recent message (click to show log)";
+        }
     }
 
     private void ToggleDockMode()
@@ -1483,7 +1667,15 @@ public sealed class MainForm : Form
         _dockedHost.BackColor = t.Border;
 
         _headerBar.BackColor = t.HeaderBg;
+        _lblButtonsProfile.ForeColor = Color.FromArgb(215, t.HeaderText);
         _hbBadge.Invalidate();
+
+        _btnButtonsMode.FlatStyle = FlatStyle.Flat;
+        _btnButtonsMode.BackColor = t.HeaderBg;
+        _btnButtonsMode.ForeColor = t.HeaderText;
+        _btnButtonsMode.FlatAppearance.BorderSize = 1;
+        _btnButtonsMode.FlatAppearance.BorderColor = Color.FromArgb(140, t.HeaderText);
+        _btnButtonsMode.Cursor = Cursors.Hand;
 
         // Keep identical BorderSize = 1 on both header buttons!
         _btnToggleLog.FlatStyle = FlatStyle.Flat;
@@ -1605,7 +1797,9 @@ public sealed class MainForm : Form
         _lastRxActive = false;
         _lastRxHighlightKey = "none";
         _lastRxProgress.Width = 0;
-        _lblLastRxMeta.Text = "Log hidden — no recent message (click to show log)";
+        _lblLastRxMeta.Text = _buttonsMode
+            ? "RX — waiting for message..."
+            : "Log hidden — no recent message (click to show log)";
         _lblLastRxPayload.Text = string.Empty;
         ApplyLastRxStripTheme();
     }
@@ -1664,7 +1858,10 @@ public sealed class MainForm : Form
     {
         if (_settings.RememberWindowPositions && WindowState == FormWindowState.Normal)
         {
-            _settings.MainWindow = new WindowPlacement { X = Left, Y = Top, Width = Width, Height = Height };
+            if (_buttonsMode)
+                _settings.ButtonsWindow = new WindowPlacement { X = Left, Y = Top, Width = Width, Height = Height };
+            else
+                _settings.MainWindow = new WindowPlacement { X = Left, Y = Top, Width = Width, Height = Height };
         }
         if (_settings.RememberWindowPositions && _rxLogForm.WindowState == FormWindowState.Normal && !_rxLogForm.IsDisposed)
         {

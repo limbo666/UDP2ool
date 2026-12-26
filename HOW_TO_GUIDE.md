@@ -87,6 +87,19 @@ Use **Quick Buttons** to store frequently sent commands:
   - **Attach active Head / Tail** — disable if a button sends a standalone raw frame.
   - **Target** — leave **Use main window target IP & TX port** checked, or uncheck it to target a fixed IP and port (for example, a dedicated `Discover` broadcast button).
 
+### Compact Buttons Mode (Remote-Control Pad)
+Need a tiny window with **only** your buttons and a short live receiver line below them?
+- Click the small **`⊞`** button in the top bar of the main window to switch straight into **Buttons Mode** (click **`Full`** inside Buttons Mode to return).
+- You can still **add, right-click edit, or delete** buttons directly in Buttons Mode — everything shares the exact same profile JSON as the main window.
+- To launch straight into Buttons Mode from a desktop shortcut or script:
+  ```powershell
+  UDP2ool.exe --buttons
+  UDP2ool.exe --buttons --profile "Lab Relay Controller"
+  ```
+  *(Also accepts `-b`, `/buttons`, `-p`, `/profile`, or `--profile=<name>`.)*
+
+![UDP 2ool Compact Buttons Mode](Assets/screenshots/buttons-mode.png)
+
 ---
 
 ## 6. Incoming Messages Log & Last RX Strip
