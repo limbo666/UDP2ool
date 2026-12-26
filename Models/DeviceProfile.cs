@@ -24,6 +24,7 @@ public sealed class DeviceProfile
     public string TailText { get; set; } = "\\r\\n";
     public PayloadFormat TxFormat { get; set; } = PayloadFormat.TextEscaped;
     public string LastSendText { get; set; } = "PING";
+    public List<string> SendHistory { get; set; } = [];
     public List<MacroButton> Buttons { get; set; } = [];
     public List<MatchRule> Rules { get; set; } = [];
 

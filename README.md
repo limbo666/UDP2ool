@@ -35,6 +35,7 @@
 - **Linked or Separate Ports** — Send and listen on the same port by default, or tick **Use separate RX port** for independent TX and RX ports (`1–65535`).
 - **Live Receiver Heartbeat** — Clear status pill (`Listening :5000` / `Stopped`) that pulses while active and flashes whenever a packet arrives.
 - **Text / Escapes & HEX Support** — Send and view UTF-8 text with escape sequences (`\r`, `\n`, `\t`, `\0`, `\\`, `\xNN`) or raw HEX bytes (e.g., `AA 55 01 FF`).
+- **Send History & Quick Suggestions** — Per-profile history of up to 30 recent sent messages with **`↑` / `↓`** recall, live autocomplete suggestions as you type, and an inline **`▾`** dropdown menu (with **Clear History**).
 - **Optional Head & Tail** — Automatically prepend a **Head (prefix)** and/or append a **Tail (suffix)** to sent packets, with a live wire preview and byte count.
 - **Dynamic Quick Buttons** — Create, edit, color-code, and reorder programmable buttons that either follow the active target or override with their own IP and port.
 - **RX Match Rules & Actions** — Match incoming packets by text (`Contains`, `StartsWith`, `EndsWith`, `Exact`), `HEX Contains`, or `Regex`, then automatically:

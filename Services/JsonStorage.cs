@@ -201,6 +201,12 @@ public sealed class JsonStorage
         p.HeadText = Truncate(p.HeadText, 256);
         p.TailText = Truncate(p.TailText, 256);
         p.LastSendText = Truncate(p.LastSendText, 4096);
+        p.SendHistory = (p.SendHistory ?? [])
+            .Where(x => !string.IsNullOrEmpty(x))
+            .Select(x => Truncate(x, 4096))
+            .Distinct(StringComparer.Ordinal)
+            .Take(30)
+            .ToList();
 
         p.Buttons = (p.Buttons ?? [])
             .Take(64)

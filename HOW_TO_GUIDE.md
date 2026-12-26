@@ -72,6 +72,12 @@ AA 55 01 FF
 - Tick **Tail (suffix)** to automatically append text/bytes to the end (for example, `\r\n` or `0D 0A`).
 - Watch the **Wire:** preview line and byte counter below the Send box to verify the exact bytes before sending.
 
+### Send History & Quick Suggestions
+Every non-empty message you send from the main box is saved automatically (up to 30 recent unique items per profile):
+- Press **`↑`** / **`↓`** inside the Send box to cycle backward and forward through previous commands (your unsent draft is preserved!).
+- Start typing to see matching **autocomplete suggestions**.
+- Click the **`▾`** arrow inside the right side of the Send box to pick from the recent list or choose **Clear History**.
+
 ---
 
 ## 5. Programmable Quick Buttons

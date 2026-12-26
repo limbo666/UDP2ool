@@ -76,6 +76,11 @@ public sealed class MainForm : Form
     private readonly TextBox _txtTail;
     private readonly Panel _sendWrap;
     private readonly TextBox _txtSend;
+    private readonly Button _btnSendHistory;
+    private readonly ContextMenuStrip _historyMenu;
+    private readonly AutoCompleteStringCollection _historySource = [];
+    private int _historyIndex = -1;
+    private string _historyDraft = string.Empty;
     private readonly Button _btnSend;
     private readonly TableLayoutPanel _wireRow;
     private readonly Label _lblWirePreview;
@@ -481,11 +486,37 @@ public sealed class MainForm : Form
         _txtSend = new TextBox
         {
             Font = new Font("Consolas", 10f),
-            PlaceholderText = "Type message to send (Enter sends)..."
+            PlaceholderText = "Type message (Enter sends · ↑/↓ history)...",
+            AutoCompleteMode = AutoCompleteMode.Suggest,
+            AutoCompleteSource = AutoCompleteSource.CustomSource,
+            AutoCompleteCustomSource = _historySource
         };
         _sendWrap = UiMetrics.WrapFlatTextBox(_txtSend, UiMetrics.BtnLgHeight);
+        _sendWrap.Padding = new Padding(10, 8, 2, 6);
         _sendWrap.Dock = DockStyle.Fill;
         _sendWrap.Margin = new Padding(0, 0, 10, 0);
+
+        // Compact inline history dropdown trigger inside the flat Send box (zero extra row!)
+        _btnSendHistory = new Button
+        {
+            Text = "▾",
+            Dock = DockStyle.Right,
+            Width = 26,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 9f),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(0),
+            Cursor = Cursors.Hand,
+            TabStop = false
+        };
+        _btnSendHistory.FlatAppearance.BorderSize = 0;
+        _sendWrap.Controls.Add(_btnSendHistory);
+        _btnSendHistory.BringToFront();
+        _txtSend.BringToFront();
+
+        _historyMenu = new ContextMenuStrip { Font = new Font("Consolas", 9f) };
+        _btnSendHistory.Click += (_, _) => ShowSendHistoryMenu();
+
         _btnSend = UiMetrics.CreateButton("Send", ButtonTier.Large, primary: true);
         sendRow.Controls.Add(_sendWrap, 0, 0);
         sendRow.Controls.Add(_btnSend, 1, 0);
@@ -826,7 +857,8 @@ public sealed class MainForm : Form
         UiMetrics.SetTip(_toolTip, _headWrap, "Prefix added before the message payload (uses the active Text/Esc or HEX format).");
         UiMetrics.SetTip(_toolTip, _chkTail, "Automatically append the Tail text/bytes to the end of every sent message (e.g., \\r\\n or 0D 0A).");
         UiMetrics.SetTip(_toolTip, _tailWrap, "Suffix added after the message payload (uses the active Text/Esc or HEX format).");
-        UiMetrics.SetTip(_toolTip, _sendWrap, "Message payload to transmit. Press Enter to send immediately.");
+        UiMetrics.SetTip(_toolTip, _sendWrap, "Message payload to transmit.\n• Press Enter to send\n• Press ↑ / ↓ to step through recent sent history\n• Start typing for autocomplete suggestions");
+        UiMetrics.SetTip(_toolTip, _btnSendHistory, "Open recent send history for this profile (saved in the profile JSON).");
         UiMetrics.SetTip(_toolTip, _btnSend, "Transmit the assembled packet (Head + Message + Tail) to the active target IP and TX port.");
         UiMetrics.SetTip(_toolTip, _lblWirePreview, "Live preview of the exact bytes that will be transmitted on the wire.");
         UiMetrics.SetTip(_toolTip, _lblWireBytes, "Total size in bytes of the assembled wire packet.");
@@ -962,6 +994,24 @@ public sealed class MainForm : Form
                 e.SuppressKeyPress = true;
                 await SendMainMessageAsync();
             }
+            else if (e.KeyCode == Keys.Up)
+            {
+                if (_activeProfile.SendHistory.Count == 0) return;
+                if (_historyIndex == -1) _historyDraft = _txtSend.Text;
+                if (_historyIndex < _activeProfile.SendHistory.Count - 1)
+                {
+                    _historyIndex++;
+                    ApplyHistorySelection(_activeProfile.SendHistory[_historyIndex]);
+                }
+                e.SuppressKeyPress = true;
+            }
+            else if (e.KeyCode == Keys.Down)
+            {
+                if (_historyIndex == -1) return;
+                _historyIndex--;
+                ApplyHistorySelection(_historyIndex == -1 ? _historyDraft : _activeProfile.SendHistory[_historyIndex]);
+                e.SuppressKeyPress = true;
+            }
         };
         _btnSend.Click += async (_, _) => await SendMainMessageAsync();
 
@@ -1066,6 +1116,9 @@ public sealed class MainForm : Form
         _chkTail.Checked = _activeProfile.TailEnabled;
         _txtTail.Text = _activeProfile.TailText;
         _txtSend.Text = _activeProfile.LastSendText;
+        _historyIndex = -1;
+        _historyDraft = _activeProfile.LastSendText;
+        RefreshSendHistorySuggestions();
 
         _suppressEvents = false;
 
@@ -1238,6 +1291,94 @@ public sealed class MainForm : Form
         }
 
         await TransmitAsync(GetActiveTargetIp(), (int)_numTxPort.Value, bytes);
+        RecordSendHistory(_txtSend.Text);
+    }
+
+    private void RecordSendHistory(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+
+        var list = _activeProfile.SendHistory;
+        list.RemoveAll(x => string.Equals(x, text, StringComparison.Ordinal));
+        list.Insert(0, text);
+        if (list.Count > 30)
+            list.RemoveRange(30, list.Count - 30);
+
+        _historyIndex = -1;
+        _historyDraft = text;
+        RefreshSendHistorySuggestions();
+    }
+
+    private void RefreshSendHistorySuggestions()
+    {
+        _historySource.Clear();
+        if (_activeProfile.SendHistory.Count > 0)
+            _historySource.AddRange(_activeProfile.SendHistory.ToArray());
+    }
+
+    private void ApplyHistorySelection(string text)
+    {
+        _suppressEvents = true;
+        _txtSend.Text = text;
+        _txtSend.SelectionStart = text.Length;
+        _txtSend.SelectionLength = 0;
+        _activeProfile.LastSendText = text;
+        _suppressEvents = false;
+        UpdateWirePreview();
+    }
+
+    private void ShowSendHistoryMenu()
+    {
+        var t = ThemeManager.Tokens;
+        _historyMenu.Items.Clear();
+        _historyMenu.BackColor = t.PanelBg;
+        _historyMenu.ForeColor = t.Text;
+
+        if (_activeProfile.SendHistory.Count == 0)
+        {
+            var empty = new ToolStripMenuItem("(No send history yet)") { Enabled = false };
+            _historyMenu.Items.Add(empty);
+        }
+        else
+        {
+            foreach (var entry in _activeProfile.SendHistory)
+            {
+                var captured = entry;
+                var label = captured.Length > 48 ? captured[..48] + "…" : captured;
+                var item = new ToolStripMenuItem(label)
+                {
+                    ToolTipText = captured,
+                    ForeColor = t.Text,
+                    BackColor = t.PanelBg
+                };
+                item.Click += (_, _) =>
+                {
+                    _historyIndex = _activeProfile.SendHistory.IndexOf(captured);
+                    ApplyHistorySelection(captured);
+                    _txtSend.Focus();
+                };
+                _historyMenu.Items.Add(item);
+            }
+
+            _historyMenu.Items.Add(new ToolStripSeparator());
+            var clearItem = new ToolStripMenuItem("Clear History")
+            {
+                ForeColor = t.Err,
+                BackColor = t.PanelBg
+            };
+            clearItem.Click += (_, _) =>
+            {
+                _activeProfile.SendHistory.Clear();
+                _historyIndex = -1;
+                _historyDraft = string.Empty;
+                RefreshSendHistorySuggestions();
+                SaveCurrentProfile(showFeedback: false);
+                SetStatus("Send history cleared");
+            };
+            _historyMenu.Items.Add(clearItem);
+        }
+
+        _historyMenu.Show(_sendWrap, new Point(0, _sendWrap.Height + 2));
     }
 
     private async Task SendMacroAsync(MacroButton btn)
@@ -1706,6 +1847,10 @@ public sealed class MainForm : Form
 
         foreach (var wrap in new[] { _profileWrap, _targetIpTextWrap, _subnetComboWrap, _txPortWrap, _rxPortWrap, _headWrap, _tailWrap, _sendWrap })
             UiMetrics.RefreshFlatWrapper(wrap);
+
+        _btnSendHistory.BackColor = t.InputBg;
+        _btnSendHistory.ForeColor = t.MutedText;
+        _btnSendHistory.FlatAppearance.MouseOverBackColor = t.OkSoft;
 
         _broadcastFixedWrap.BackColor = t.WindowBg;
         _lblBroadcastFixed.ForeColor = t.MutedText;
