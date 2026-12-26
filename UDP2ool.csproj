@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>UDP2ool</AssemblyName>
+    <RootNamespace>UDP2ool</RootNamespace>
+    <Product>UDP 2ool</Product>
+    <AssemblyTitle>UDP 2ool</AssemblyTitle>
+    <Company>Hand Water Pump</Company>
+    <Authors>Nikos Georgousis</Authors>
+    <Copyright>Created by Nikos Georgousis — Hand Water Pump</Copyright>
+    <Description>Portable Windows UDP diagnostic and device-control utility for custom protocols.</Description>
+    <ApplicationIcon>Assets\udp2ool.ico</ApplicationIcon>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- Automatic 2.x.x.build versioning: increments build.number on every compile -->
+  <PropertyGroup>
+    <VersionMajor>2</VersionMajor>
+    <VersionMinor>0</VersionMinor>
+    <VersionPatch>0</VersionPatch>
+    <BuildNumberFile>$(MSBuildProjectDirectory)\build.number</BuildNumberFile>
+    <BuildNumber>0</BuildNumber>
+    <BuildNumber Condition="Exists('$(BuildNumberFile)')">$([System.IO.File]::ReadAllText('$(BuildNumberFile)').Trim())</BuildNumber>
+    <NextBuildNumber>$([MSBuild]::Add($(BuildNumber), 1))</NextBuildNumber>
+    <Version>$(VersionMajor).$(VersionMinor).$(VersionPatch).$(NextBuildNumber)</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+  </PropertyGroup>
+
+  <Target Name="BumpBuildNumber" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(BuildNumberFile)" Lines="$(NextBuildNumber)" Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="UDP 2ool Version: $(Version)" />
+  </Target>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\logo.png" LogicalName="UDP2ool.Assets.logo.png" />
+    <EmbeddedResource Include="Assets\udp2ool.ico" LogicalName="UDP2ool.Assets.udp2ool.ico" />
+  </ItemGroup>
+
+</Project>

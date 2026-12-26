@@ -1,0 +1,18 @@
+# Build & publish outputs
+bin/
+obj/
+publish/
+
+# IDE & OS temporary files
+.vs/
+.vscode/
+*.user
+*.suo
+*.tmp
+Thumbs.db
+desktop.ini
+
+# Runtime portable configs beside executable
+settings.json
+profiles/
+*.corrupt.*.bak
