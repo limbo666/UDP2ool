@@ -106,7 +106,8 @@ Need a tiny window with **only** your buttons and a short live receiver line bel
 
 ### Log Controls
 - **Timestamps** — show or hide the millisecond timestamp column.
-- **Show Sent (TX)** — uncheck to hide outgoing `TX` packets and focus solely on received `RX` messages.
+- **Show Sent (TX)** *(bottom bar)* — uncheck to hide outgoing `TX` packets and focus solely on received `RX` messages.
+- **Hide Empty** *(bottom bar)* — check to hide empty 0-byte UDP packets from both the log and the Last RX strip so only packets with actual data appear.
 - **Sound / Popup** — quick global toggles to alert on *every* incoming packet (you can also leave these off and trigger alerts only from specific Match Rules).
 - **View Mode** — switch between `Text + HEX`, `Text Only`, or `HEX Only`.
 - **Filter** — type any text, HEX byte, IP/port, `RX`/`TX`, or rule name to narrow visible rows.

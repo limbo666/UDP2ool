@@ -48,6 +48,7 @@ public sealed class AppSettings
     public bool RememberWindowPositions { get; set; } = true;
     public bool ShowTimestamps { get; set; } = true;
     public bool ShowSentMessages { get; set; } = true;
+    public bool IgnoreEmptyPackets { get; set; } = false;
     public RxViewMode RxViewMode { get; set; } = RxViewMode.TextAndHex;
     public bool SoundOnReceive { get; set; } = false;
     public bool PopupOnReceive { get; set; } = false;

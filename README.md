@@ -45,6 +45,7 @@
 - **Dockable / Detachable Log with Magnetic Snapping** — Keep the log beside the controls or pop it out into a separate window that snaps smoothly to **UDP 2ool** and screen edges (hold `Alt` to bypass snapping).
   - Dedicated **Dir** (`RX` / `TX`) column
   - **Show Sent (TX)** toggle to focus strictly on received packets
+  - **Hide Empty** filter to ignore 0-byte empty UDP packets (log + Last RX strip)
   - Toggleable millisecond timestamps, `Text + HEX` / `Text Only` / `HEX Only` view, live filter, and right-click copy
 - **Last RX Preview Strip** — When the log is hidden, a compact strip at the bottom of the main window flashes and holds the latest received packet for a configurable duration (`Last RX Strip Hold`).
 - **Compact Buttons Mode (`--buttons`)** — Switch between the full control window and a tiny remote-control pad showing only your programmable buttons + a short live receiver line below them (still fully editable and sharing the exact same profile JSON!). Launch directly into it with `UDP2ool.exe --buttons` (optionally `--profile "Device Name"`).

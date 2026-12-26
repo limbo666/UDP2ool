@@ -18,6 +18,7 @@ public sealed class RxLogControl : UserControl
     private readonly Panel _toolbar;
     private readonly CheckBox _chkTimestamps;
     private readonly CheckBox _chkShowSent;
+    private readonly CheckBox _chkIgnoreEmpty;
     private readonly CheckBox _chkSound;
     private readonly CheckBox _chkPopup;
     private readonly Panel _formatWrap;
@@ -64,11 +65,10 @@ public sealed class RxLogControl : UserControl
             Margin = new Padding(0),
             Padding = new Padding(0, 2, 0, 0)
         };
-        _chkTimestamps = new CheckBox { Text = "Timestamps", Checked = settings.ShowTimestamps, AutoSize = true, Margin = new Padding(0, 4, 12, 0) };
-        _chkShowSent = new CheckBox { Text = "Show Sent (TX)", Checked = settings.ShowSentMessages, AutoSize = true, Margin = new Padding(0, 4, 12, 0) };
-        _chkSound = new CheckBox { Text = "Sound", Checked = settings.SoundOnReceive, AutoSize = true, Margin = new Padding(0, 4, 12, 0) };
+        _chkTimestamps = new CheckBox { Text = "Timestamps", Checked = settings.ShowTimestamps, AutoSize = true, Margin = new Padding(0, 4, 14, 0) };
+        _chkSound = new CheckBox { Text = "Sound", Checked = settings.SoundOnReceive, AutoSize = true, Margin = new Padding(0, 4, 14, 0) };
         _chkPopup = new CheckBox { Text = "Popup", Checked = settings.PopupOnReceive, AutoSize = true, Margin = new Padding(0, 4, 0, 0) };
-        leftFlow.Controls.AddRange([_chkTimestamps, _chkShowSent, _chkSound, _chkPopup]);
+        leftFlow.Controls.AddRange([_chkTimestamps, _chkSound, _chkPopup]);
 
         var rightFlow = new FlowLayoutPanel
         {
@@ -177,16 +177,18 @@ public sealed class RxLogControl : UserControl
 
         var sepBottom = new Panel { Dock = DockStyle.Bottom, Height = 1, Tag = "sep" };
 
-        _footer = new Panel { Dock = DockStyle.Bottom, Height = 52, Padding = new Padding(14, 10, 14, 10) };
+        _footer = new Panel { Dock = DockStyle.Bottom, Height = 54, Padding = new Padding(14, 10, 14, 10) };
         var footerLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 1,
             Margin = new Padding(0)
         };
+        footerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 236));
         footerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        footerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         _txtFilter = new TextBox
         {
@@ -194,8 +196,20 @@ public sealed class RxLogControl : UserControl
             Font = new Font("Segoe UI", 9f)
         };
         _filterWrap = UiMetrics.WrapFlatTextBox(_txtFilter);
-        _filterWrap.Width = 290;
-        _filterWrap.Anchor = AnchorStyles.Left;
+        _filterWrap.Dock = DockStyle.Fill;
+        _filterWrap.Margin = new Padding(0, 0, 14, 0);
+
+        var filterChecks = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            WrapContents = false,
+            AutoScroll = false,
+            Margin = new Padding(0),
+            Padding = new Padding(0, 5, 0, 0)
+        };
+        _chkShowSent = new CheckBox { Text = "Show Sent (TX)", Checked = settings.ShowSentMessages, AutoSize = true, Margin = new Padding(0, 0, 14, 0) };
+        _chkIgnoreEmpty = new CheckBox { Text = "Hide Empty", Checked = settings.IgnoreEmptyPackets, AutoSize = true, Margin = new Padding(0) };
+        filterChecks.Controls.AddRange([_chkShowSent, _chkIgnoreEmpty]);
 
         _lblCount = new Label
         {
@@ -203,10 +217,11 @@ public sealed class RxLogControl : UserControl
             Anchor = AnchorStyles.Right,
             TextAlign = ContentAlignment.MiddleRight,
             Text = "0 packets",
-            Padding = new Padding(12, 0, 0, 0)
+            Margin = new Padding(12, 0, 0, 0)
         };
         footerLayout.Controls.Add(_filterWrap, 0, 0);
-        footerLayout.Controls.Add(_lblCount, 1, 0);
+        footerLayout.Controls.Add(filterChecks, 1, 0);
+        footerLayout.Controls.Add(_lblCount, 2, 0);
         _footer.Controls.Add(footerLayout);
 
         Controls.Add(_grid);
@@ -224,6 +239,12 @@ public sealed class RxLogControl : UserControl
         _chkShowSent.CheckedChanged += (_, _) =>
         {
             _settings.ShowSentMessages = _chkShowSent.Checked;
+            RefreshGrid();
+            SettingsQuickChanged?.Invoke(this, EventArgs.Empty);
+        };
+        _chkIgnoreEmpty.CheckedChanged += (_, _) =>
+        {
+            _settings.IgnoreEmptyPackets = _chkIgnoreEmpty.Checked;
             RefreshGrid();
             SettingsQuickChanged?.Invoke(this, EventArgs.Empty);
         };
@@ -251,6 +272,7 @@ public sealed class RxLogControl : UserControl
         var tip = UiMetrics.CreateToolTip();
         UiMetrics.SetTip(tip, _chkTimestamps, "Show or hide the millisecond timestamp column.");
         UiMetrics.SetTip(tip, _chkShowSent, "Show or hide outgoing (TX) packets. Uncheck to focus only on received (RX) messages.");
+        UiMetrics.SetTip(tip, _chkIgnoreEmpty, "Hide empty 0-byte UDP packets so only packets containing data appear.");
         UiMetrics.SetTip(tip, _chkSound, "Play the default alert sound for every incoming packet (even if no rule matches).");
         UiMetrics.SetTip(tip, _chkPopup, "Show an auto-closing popup notification for every incoming packet (even if no rule matches).");
         UiMetrics.SetTip(tip, _formatWrap, "Choose how packet payloads are displayed: Text + HEX, Text Only, or HEX Only.");
@@ -270,6 +292,7 @@ public sealed class RxLogControl : UserControl
     {
         _chkTimestamps.Checked = _settings.ShowTimestamps;
         _chkShowSent.Checked = _settings.ShowSentMessages;
+        _chkIgnoreEmpty.Checked = _settings.IgnoreEmptyPackets;
         _chkSound.Checked = _settings.SoundOnReceive;
         _chkPopup.Checked = _settings.PopupOnReceive;
         _cmbFormat.SelectedIndex = (int)_settings.RxViewMode;
@@ -310,7 +333,7 @@ public sealed class RxLogControl : UserControl
         ForeColor = t.Text;
 
         _toolbar.BackColor = t.PanelBg;
-        foreach (var chk in new[] { _chkTimestamps, _chkShowSent, _chkSound, _chkPopup })
+        foreach (var chk in new[] { _chkTimestamps, _chkShowSent, _chkIgnoreEmpty, _chkSound, _chkPopup })
             chk.ForeColor = t.Text;
 
         UiMetrics.RefreshFlatWrapper(_formatWrap);
@@ -415,6 +438,9 @@ public sealed class RxLogControl : UserControl
     private bool MatchesFilter(PacketEntry entry)
     {
         if (!_settings.ShowSentMessages && entry.Direction == PacketDirection.Tx)
+            return false;
+
+        if (_settings.IgnoreEmptyPackets && entry.RawBytes.Length == 0)
             return false;
 
         var filter = _txtFilter.Text.Trim();

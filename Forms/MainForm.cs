@@ -1332,7 +1332,8 @@ public sealed class MainForm : Form
             _hbBadge.Invalidate();
             _rxLogControl.AddEntry(entry);
             UpdateCounters();
-            UpdateLastRxStrip(entry);
+            if (!_settings.IgnoreEmptyPackets || entry.RawBytes.Length > 0)
+                UpdateLastRxStrip(entry);
         });
     }
 
