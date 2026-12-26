@@ -93,20 +93,22 @@ UDP 2ool uses automatic **`2.x.x.build`** versioning powered by [`build.number`]
 
 ## Documentation
 
-- Read the full step-by-step **[How-To Guide](HOW_TO_GUIDE.md)** for walkthroughs on ports, HEX & escape sequences, Quick Buttons, RX Match Rules, profiles, and troubleshooting.
+- **[How-To Guide](HOW_TO_GUIDE.md)** — step-by-step walkthroughs on ports, HEX & escape sequences, Send History, Quick Buttons, Buttons Mode, RX Match Rules, profiles, and troubleshooting.
+- **[Release Notes (`v2.0.0.16`)](RELEASE_NOTES.md)** — latest release highlights, package contents, and credits.
 
 ## Project Structure
 
 ```text
 UDP2ool/
-├── Assets/               # High-res logo.png & multi-size udp2ool.ico
+├── Assets/               # High-res logo.png, multi-size DIB udp2ool.ico, Sounds/, screenshots/
 ├── Forms/                # MainForm, RxLogControl/Form, OptionsForm, AboutForm, dialogs, ToastForm
 ├── Models/               # AppSettings, DeviceProfile, MacroButton, MatchRule, PacketEntry
 ├── Services/             # UdpEngine, PayloadCodec, RuleMatcher, JsonStorage, ThemeManager, UiMetrics, WindowSnapHelper, AlertService, AppInfo
 ├── build.number          # Auto-incremented build counter (2.0.0.build)
 ├── UDP2ool.csproj        # Project & automatic versioning configuration
 ├── README.md
-└── HOW_TO_GUIDE.md
+├── HOW_TO_GUIDE.md
+└── RELEASE_NOTES.md
 ```
 
 ## Credits

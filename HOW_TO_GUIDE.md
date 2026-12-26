@@ -186,5 +186,5 @@ Open **Options → General & Theme** to preview and switch live between:
 ---
 
 **Created by Nikos Georgousis · Hand Water Pump**  
-Alert sounds courtesy of [Pixabay](https://pixabay.com/sound-effects/) (free sounds)  
+Version `2.0.0.16` · See [Release Notes](RELEASE_NOTES.md) · Alert sounds courtesy of [Pixabay](https://pixabay.com/sound-effects/) (free sounds)  
 Repository: [https://github.com/limbo666/UDP2ool](https://github.com/limbo666/UDP2ool)
