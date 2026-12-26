@@ -1,0 +1,77 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Publish Single-File Executable & Portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $rawTag = "${{ github.ref_name }}"
+          $tag = $rawTag.TrimStart('v')
+          Write-Host "Building UDP 2ool version $tag (tag $rawTag)"
+
+          dotnet publish UDP2ool.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:SkipBuildBump=true `
+            -p:Version=$tag `
+            -p:AssemblyVersion=$tag `
+            -p:FileVersion=$tag `
+            -p:InformationalVersion=$tag `
+            -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $exePath = "publish/UDP2ool.exe"
+          $fileVer = (Get-Item $exePath).VersionInfo.FileVersion
+          Write-Host "Published UDP2ool.exe FileVersion: $fileVer"
+
+          $stageDir = "release/stage"
+          $zipName = "UDP2ool-$rawTag-win-x64.zip"
+          $zipPath = "release/$zipName"
+          $shaPath = "$zipPath.sha256"
+
+          if (Test-Path "release") { Remove-Item -Recurse -Force "release" }
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+
+          Copy-Item $exePath "$stageDir/"
+          Copy-Item "README.md" "$stageDir/"
+          Copy-Item "HOW_TO_GUIDE.md" "$stageDir/"
+          Copy-Item "RELEASE_NOTES.md" "$stageDir/"
+
+          Compress-Archive -Path "$stageDir/*" -DestinationPath $zipPath -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToUpper()
+          "$hash  $zipName" | Set-Content -Path $shaPath -Encoding ascii
+          Remove-Item -Recurse -Force $stageDir
+
+          Write-Host "Created $zipPath ($((Get-Item $zipPath).Length) bytes)"
+          Write-Host "SHA-256: $hash"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: true
+          files: |
+            release/UDP2ool-v*-win-x64.zip
+            release/UDP2ool-v*-win-x64.zip.sha256

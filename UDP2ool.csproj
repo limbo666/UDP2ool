@@ -35,7 +35,7 @@
     <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
 
-  <Target Name="BumpBuildNumber" BeforeTargets="CoreCompile">
+  <Target Name="BumpBuildNumber" BeforeTargets="CoreCompile" Condition="'$(SkipBuildBump)' != 'true'">
     <WriteLinesToFile File="$(BuildNumberFile)" Lines="$(NextBuildNumber)" Overwrite="true" Encoding="UTF-8" />
     <Message Importance="high" Text="UDP 2ool Version: $(Version)" />
   </Target>
